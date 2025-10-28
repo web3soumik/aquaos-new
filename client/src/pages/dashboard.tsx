@@ -3,11 +3,21 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { MetricCard } from "@/components/metric-card";
 import { EquipmentCard } from "@/components/equipment-card";
 import { CameraFeedComponent } from "@/components/camera-feed";
 import { AlertItem } from "@/components/alert-item";
 import { SensorChart } from "@/components/sensor-chart";
+import { AquariumDialog } from "@/components/aquarium-dialog";
+import { EquipmentDialog } from "@/components/equipment-dialog";
+import { SensorDialog } from "@/components/sensor-dialog";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -18,6 +28,7 @@ import {
   TrendingUp,
   Server,
   Loader2,
+  Plus,
 } from "lucide-react";
 import type { ParameterReading, Equipment, Alert, CameraFeed, DashboardStats, Aquarium, SensorReading } from "@shared/schema";
 
@@ -160,7 +171,7 @@ export default function Dashboard() {
           <p className="text-muted-foreground mb-4">
             Get started by creating your first aquarium to begin monitoring.
           </p>
-          <Button>Create Aquarium</Button>
+          <AquariumDialog />
         </Card>
       </div>
     );
@@ -178,7 +189,7 @@ export default function Dashboard() {
       {/* Header */}
       <div className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2" data-testid="text-page-title">
                 <Waves className="w-7 h-7 text-primary" />
@@ -189,6 +200,30 @@ export default function Dashboard() {
               </p>
             </div>
             <div className="flex items-center gap-3">
+              {aquariums.length > 1 && (
+                <Select
+                  value={selectedAquarium || undefined}
+                  onValueChange={setSelectedAquarium}
+                  data-testid="select-aquarium"
+                >
+                  <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder="Select aquarium" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {aquariums.map((aquarium) => (
+                      <SelectItem key={aquarium.id} value={aquarium.id}>
+                        {aquarium.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              <AquariumDialog trigger={
+                <Button variant="outline" size="sm" data-testid="button-add-aquarium">
+                  <Droplets className="w-4 h-4 mr-2" />
+                  Add Tank
+                </Button>
+              } />
               <Badge variant="outline" className="text-sm" data-testid="badge-system-health">
                 <Activity className="w-4 h-4 mr-1 text-green-600" />
                 System Health: {defaultStats.systemHealth}%
@@ -264,9 +299,12 @@ export default function Dashboard() {
           {/* Left Column - Parameters */}
           <div className="lg:col-span-3 space-y-4">
             <div>
-              <h2 className="text-lg font-semibold mb-4" data-testid="text-section-parameters">
-                Water Parameters
-              </h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold" data-testid="text-section-parameters">
+                  Water Parameters
+                </h2>
+                <SensorDialog aquariumId={selectedAquarium} />
+              </div>
               <div className="space-y-4">
                 {parameters.length > 0 ? (
                   parameters.map((param) => (
@@ -274,7 +312,16 @@ export default function Dashboard() {
                   ))
                 ) : (
                   <Card className="p-4 text-center text-muted-foreground">
-                    No sensor data available
+                    <p className="mb-3">No sensor data available</p>
+                    <SensorDialog
+                      aquariumId={selectedAquarium}
+                      trigger={
+                        <Button variant="outline" size="sm">
+                          <Plus className="w-4 h-4 mr-2" />
+                          Add First Reading
+                        </Button>
+                      }
+                    />
                   </Card>
                 )}
               </div>
@@ -317,9 +364,12 @@ export default function Dashboard() {
           {/* Right Column - Equipment & Alerts */}
           <div className="lg:col-span-3 space-y-6">
             <div>
-              <h2 className="text-lg font-semibold mb-4" data-testid="text-section-equipment">
-                Equipment Status
-              </h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold" data-testid="text-section-equipment">
+                  Equipment Status
+                </h2>
+                <EquipmentDialog aquariumId={selectedAquarium} />
+              </div>
               <div className="space-y-4">
                 {equipment.length > 0 ? (
                   equipment.map((eq) => (
@@ -334,7 +384,16 @@ export default function Dashboard() {
                   ))
                 ) : (
                   <Card className="p-4 text-center text-muted-foreground">
-                    No equipment configured
+                    <p className="mb-3">No equipment configured</p>
+                    <EquipmentDialog
+                      aquariumId={selectedAquarium}
+                      trigger={
+                        <Button variant="outline" size="sm">
+                          <Plus className="w-4 h-4 mr-2" />
+                          Add First Equipment
+                        </Button>
+                      }
+                    />
                   </Card>
                 )}
               </div>
